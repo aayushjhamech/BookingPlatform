@@ -1,0 +1,549 @@
+openapi: 3.1.0
+info:
+  title: Movie Booking Platform API
+  version: 1.0.0
+  description: Combined API contract for browse shows, booking lifecycle, theatre show management, and seat inventory.
+
+servers:
+  - url: http://localhost:8080
+
+tags:
+  - name: Shows
+  - name: Bookings
+  - name: Theatre Management
+
+paths:
+  /api/shows/browse:
+    get:
+      tags:
+        - Shows
+      summary: Browse theatres running a selected movie in a city for a chosen date
+      operationId: browseShows
+      parameters:
+        - name: city
+          in: query
+          required: true
+          schema:
+            type: string
+            example: Kolkata
+        - name: movieName
+          in: query
+          required: true
+          schema:
+            type: string
+            example: Avatar
+        - name: date
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+            example: "2026-03-25"
+      responses:
+        '200':
+          description: Matching shows
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ShowBrowseResponse'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+
+  /api/bookings/lock:
+    post:
+      tags:
+        - Bookings
+      summary: Lock selected seats and create a pending booking
+      operationId: lockSeats
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LockSeatsRequest'
+            examples:
+              default:
+                value:
+                  userId: 101
+                  showId: 1
+                  seatIds:
+                    - 11
+                    - 12
+                    - 13
+      responses:
+        '200':
+          description: Seats locked and booking created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+        '400':
+          description: Invalid booking request or seat unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                seatUnavailable:
+                  value:
+                    timestamp: "2026-03-25T12:21:00"
+                    status: 400
+                    error: "Bad Request"
+                    message: "Seat already booked or unavailable: A1"
+                    path: "/api/bookings/lock"
+        '404':
+          description: Show not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+
+  /api/bookings/{bookingId}/confirm-payment:
+    post:
+      tags:
+        - Bookings
+      summary: Confirm payment result for a pending booking
+      operationId: confirmPayment
+      parameters:
+        - name: bookingId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+            example: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmPaymentRequest'
+            examples:
+              paymentSuccess:
+                value:
+                  paymentReference: "PAY-12345"
+                  paymentSuccess: true
+              paymentFailure:
+                value:
+                  paymentReference: "PAY-12346"
+                  paymentSuccess: false
+      responses:
+        '200':
+          description: Booking status updated after payment result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+        '400':
+          description: Invalid booking state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '404':
+          description: Booking not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+
+  /api/bookings/{bookingId}/cancel:
+    post:
+      tags:
+        - Bookings
+      summary: Cancel a booking and release seats
+      operationId: cancelBooking
+      parameters:
+        - name: bookingId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+            example: 1
+      responses:
+        '200':
+          description: Booking cancelled successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+        '404':
+          description: Booking not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+
+  /api/theatres/{theatreId}/shows:
+    post:
+      tags:
+        - Theatre Management
+      summary: Create a show for a theatre
+      operationId: createShow
+      parameters:
+        - name: theatreId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+            example: 10
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpsertShowRequest'
+      responses:
+        '200':
+          description: Show created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Show'
+        '404':
+          description: Theatre not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+
+  /api/theatres/shows/{showId}:
+    put:
+      tags:
+        - Theatre Management
+      summary: Update an existing show
+      operationId: updateShow
+      parameters:
+        - name: showId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+            example: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpsertShowRequest'
+      responses:
+        '200':
+          description: Show updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Show'
+        '404':
+          description: Show not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+
+    delete:
+      tags:
+        - Theatre Management
+      summary: Delete an existing show
+      operationId: deleteShow
+      parameters:
+        - name: showId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+            example: 1
+      responses:
+        '204':
+          description: Show deleted
+        '404':
+          description: Show not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+
+  /api/theatres/shows/{showId}/seats:
+    put:
+      tags:
+        - Theatre Management
+      summary: Update seat inventory or pricing for a show
+      operationId: updateSeatInventory
+      parameters:
+        - name: showId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+            example: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateSeatInventoryRequest'
+            examples:
+              default:
+                value:
+                  seats:
+                    - seatId: 11
+                      price: 300.0
+                    - seatId: 12
+                      price: 350.0
+      responses:
+        '204':
+          description: Seat inventory updated
+        '400':
+          description: Invalid inventory update request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '404':
+          description: Show not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+
+components:
+  schemas:
+    ShowBrowseResponse:
+      type: object
+      properties:
+        showId:
+          type: integer
+          format: int64
+          example: 1
+        movieName:
+          type: string
+          example: Avatar
+        theatreName:
+          type: string
+          example: PVR Mani Square
+        city:
+          type: string
+          example: Kolkata
+        showTime:
+          type: string
+          format: date-time
+          example: "2026-03-25T13:00:00"
+      required:
+        - showId
+        - movieName
+        - theatreName
+        - city
+        - showTime
+
+    LockSeatsRequest:
+      type: object
+      properties:
+        userId:
+          type: integer
+          format: int64
+          example: 101
+        showId:
+          type: integer
+          format: int64
+          example: 1
+        seatIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+          example:
+            - 11
+            - 12
+            - 13
+      required:
+        - userId
+        - showId
+        - seatIds
+
+    ConfirmPaymentRequest:
+      type: object
+      properties:
+        paymentReference:
+          type: string
+          example: "PAY-12345"
+        paymentSuccess:
+          type: boolean
+          example: true
+      required:
+        - paymentReference
+        - paymentSuccess
+
+    UpsertShowRequest:
+      type: object
+      properties:
+        movieName:
+          type: string
+          example: Avatar
+        city:
+          type: string
+          example: Kolkata
+        showTime:
+          type: string
+          format: date-time
+          example: "2026-03-25T16:30:00"
+      required:
+        - movieName
+        - city
+        - showTime
+
+    UpdateSeatInventoryRequest:
+      type: object
+      properties:
+        seats:
+          type: array
+          items:
+            $ref: '#/components/schemas/SeatInventoryItem'
+      required:
+        - seats
+
+    SeatInventoryItem:
+      type: object
+      properties:
+        seatId:
+          type: integer
+          format: int64
+          example: 11
+        price:
+          type: number
+          format: double
+          example: 300.0
+      required:
+        - seatId
+        - price
+
+    Booking:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1001
+        userId:
+          type: integer
+          format: int64
+          example: 101
+        showId:
+          type: integer
+          format: int64
+          example: 1
+        totalAmount:
+          type: number
+          format: double
+          example: 900.0
+        discountedAmount:
+          type: number
+          format: double
+          example: 600.0
+        status:
+          type: string
+          example: PENDING_PAYMENT
+          enum:
+            - PENDING_PAYMENT
+            - CONFIRMED
+            - CANCELLED
+            - FAILED
+        paymentReference:
+          type: string
+          nullable: true
+          example: "PAY-12345"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2026-03-25T12:00:00"
+        bookingSeats:
+          type: array
+          items:
+            $ref: '#/components/schemas/BookingSeat'
+      required:
+        - id
+        - userId
+        - showId
+        - totalAmount
+        - discountedAmount
+        - status
+        - createdAt
+
+    BookingSeat:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        seatId:
+          type: integer
+          format: int64
+          example: 11
+        seatNumber:
+          type: string
+          example: A1
+      required:
+        - seatId
+        - seatNumber
+
+    Show:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        movieName:
+          type: string
+          example: Avatar
+        theatreName:
+          type: string
+          example: PVR Mani Square
+        city:
+          type: string
+          example: Kolkata
+        showTime:
+          type: string
+          format: date-time
+          example: "2026-03-25T16:30:00"
+      required:
+        - id
+        - movieName
+        - city
+        - showTime
+
+    ApiErrorResponse:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+          example: "2026-03-25T12:20:00"
+        status:
+          type: integer
+          example: 400
+        error:
+          type: string
+          example: "Bad Request"
+        message:
+          type: string
+          example: "Some seats are invalid for this show"
+        path:
+          type: string
+          example: "/api/bookings/lock"
+      required:
+        - timestamp
+        - status
+        - error
+        - message
+        - path
