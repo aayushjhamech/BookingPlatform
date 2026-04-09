@@ -1,15 +1,17 @@
 package com.xyz.booking.dto;
 
-import lombok.Builder;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
 import java.util.List;
 
 @Data
-@Builder
 public class LockSeatsRequest {
-    private Long userId;
-    private Long showId;
-    private List<Long> seatIds;
 
+    @NotNull(message = "showId is required")
+    private Long showId;
+
+    @NotEmpty(message = "seatIds must not be empty")
+    private List<Long> seatIds;
 }

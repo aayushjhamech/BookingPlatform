@@ -1,3 +1,14 @@
+app:
+  security:
+    jwt:
+      secret: "ReplaceThisWithAtLeast32CharactersLongSecretKey12345"
+      expiration-ms: 3600000
+
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} level=%-5level corr=%X{correlationId} userId=%X{userId} username=%X{username} role=%X{role} thread=%thread logger=%logger{36} - %msg%n"
+
+
 spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/booking_db

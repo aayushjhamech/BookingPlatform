@@ -1,32 +1,22 @@
 package com.xyz.booking.dto;
 
+import com.xyz.booking.entity.BookingStatus;
+import com.xyz.booking.entity.PaymentStatus;
 import lombok.Builder;
 import lombok.Data;
-import lombok.Getter;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Data
 @Builder
 public class BookingResponse {
-
     private Long bookingId;
-    private Long userId;
-    private Long showId;
-    private List<String> seats;
-    private Double totalAmount;
-    private Double finalAmount;
-    private String message;
-
-    public BookingResponse(Long bookingId, Long userId, Long showId, List<String> seats,
-                           Double totalAmount, Double finalAmount, String message) {
-        this.bookingId = bookingId;
-        this.userId = userId;
-        this.showId = showId;
-        this.seats = seats;
-        this.totalAmount = totalAmount;
-        this.finalAmount = finalAmount;
-        this.message = message;
-    }
-
+    private String bookingReference;
+    private BookingStatus bookingStatus;
+    private PaymentStatus paymentStatus;
+    private String paymentReference;
+    private BigDecimal totalAmount;
+    private BigDecimal discountedAmount;
+    private List<String> seatNumbers;
 }

@@ -1,11 +1,16 @@
 package com.xyz.booking.dto;
 
-import lombok.Builder;
+import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 
 @Data
-@Builder
 public class ConfirmPaymentRequest {
-    private String paymentReference;
+
     private boolean paymentSuccess;
+
+    @NotBlank(message = "paymentReference is required")
+    private String paymentReference;
+
+    @NotBlank(message = "idempotencyKey is required")
+    private String idempotencyKey;
 }
