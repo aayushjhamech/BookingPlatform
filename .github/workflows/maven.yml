@@ -23,7 +23,7 @@ jobs:
           distribution: 'temurin'
           cache: maven
 
-      - name: Build with Maven
+      - name: Build and run tests
         run: mvn -B verify --file pom.xml
 
   dependency-graph:
