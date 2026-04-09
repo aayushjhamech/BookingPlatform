@@ -13,6 +13,7 @@ import com.xyz.booking.repository.TheatreRepository;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Service
@@ -78,7 +79,7 @@ public class TheatreService {
             if (seat.getStatus() == SeatStatus.BOOKED) {
                 continue;
             }
-            seat.setPrice(item.getPrice());
+            seat.setPrice(BigDecimal.valueOf(item.getPrice()));
         }
 
         seatRepository.saveAll(seats);
